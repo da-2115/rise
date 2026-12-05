@@ -1,0 +1,32 @@
+import rise.Sequential
+
+void main() {
+    Sequential model()
+
+    model.addDense(2, 4)
+    model.addTanh()
+    model.addDense(4, 1)
+    model.addSigmoid()
+    model.compile("adam", "mse", 0.03)
+
+    double x[] = {0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0}
+    double y[] = {0.0, 1.0, 1.0, 0.0}
+
+    model.fit(x, y, 1000)
+
+    double losses[] = model.losses()
+
+    println(losses[0])
+    println(losses[size(losses) - 1])
+
+    double predictions[] = model.predict(x)
+
+    for int i = 0; i < size(predictions); i++ {
+        println(predictions[i])
+        double error = predictions[i] - y[i]
+
+        if error > 0.1 || error < -0.1 {
+            throw "XOR convergence regression"
+        }
+    }
+}

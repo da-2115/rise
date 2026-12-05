@@ -1,0 +1,16 @@
+import rise.Heatmap
+
+void main() {
+    double x[] = {0.0, 1.0, 2.0}
+    double y[] = {0.0, 1.0, 2.0}
+    double z[] = {9.0, 1.0, 0.0, 2.0, 8.0, 1.0, 0.0, 1.0, 10.0}
+
+    Heatmap h()
+
+    h.title("Confusion Matrix")
+    h.xlabel("Predicted class")
+    h.ylabel("Actual class")
+
+    h.plot(x, y, z)
+    h.show()
+}

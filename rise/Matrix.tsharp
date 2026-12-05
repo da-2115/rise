@@ -1,0 +1,246 @@
+class Matrix {
+    private double values[]
+    private int rows
+    private int cols
+
+    public (double data[], int r, int c) {
+        if r <= 0 || c <= 0 || size(data) != r * c {
+            throw "Matrix: invalid shape"
+        }
+
+        rows = r
+        cols = c
+        values = {}
+
+        for int i = 0; i < size(data); i++ {
+            push(values, data[i])
+        }
+    }
+
+    public int Rows -> rows
+    public int Cols -> cols
+
+    public double at(int r, int c) {
+        if r < 0 || r >= rows || c < 0 || c >= cols {
+            throw "Matrix: index out of bounds"
+        }
+
+        return values[r * cols + c]
+    }
+
+    public double[] flatten() {
+        double result[] = {}
+
+        for int i = 0; i < size(values); i++ {
+            push(result, values[i])
+        }
+
+        return result
+    }
+
+    public double sum() {
+        double total = 0.0
+
+        for int i = 0; i < size(values); i++ {
+            total += values[i]
+        }
+
+        return total
+    }
+
+    public double mean() {
+        return this.sum() / size(values)
+    }
+
+    public Matrix transpose() {
+        double result[] = {}
+
+        for int j = 0; j < cols; j++ {
+            for int i = 0; i < rows; i++ {
+                push(result, values[i * cols + j])
+            }
+        }
+
+        Matrix output(result, cols, rows)
+
+        return output
+    }
+
+    public Matrix reshape(int r, int c) {
+        Matrix output(values, r, c)
+
+        return output
+    }
+
+    public Matrix matmul(Matrix other) {
+        if cols != other.Rows {
+            throw "Matrix: incompatible multiplication shapes"
+        }
+
+        double result[] = {}
+
+        for int i = 0; i < rows; i++ {
+            for int j = 0; j < other.Cols; j++ {
+                double total = 0.0
+
+                for int k = 0; k < cols; k++ {
+                    total += values[i * cols + k] * other.at(k, j)
+                }
+
+                push(result, total)
+            }
+        }
+
+        Matrix output(result, rows, other.Cols)
+
+        return output
+    }
+
+    public Matrix add(Matrix other) {
+        if rows != other.Rows || cols != other.Cols {
+            throw "Matrix: incompatible shapes"
+        }
+
+        double result[] = {}
+
+        for int i = 0; i < rows; i++ {
+            for int j = 0; j < cols; j++ {
+                push(result, values[i * cols + j] + other.at(i, j))
+            }
+        }
+
+        Matrix output(result, rows, cols)
+
+        return output
+    }
+
+    public Matrix subtract(Matrix other) {
+        if rows != other.Rows || cols != other.Cols {
+            throw "Matrix: incompatible shapes"
+        }
+
+        double result[] = {}
+
+        for int i = 0; i < rows; i++ {
+            for int j = 0; j < cols; j++ {
+                push(result, values[i * cols + j] - other.at(i, j))
+            }
+        }
+
+        Matrix output(result, rows, cols)
+
+        return output
+    }
+
+    public Matrix multiply(Matrix other) {
+        if rows != other.Rows || cols != other.Cols {
+            throw "Matrix: incompatible shapes"
+        }
+
+        double result[] = {}
+
+        for int i = 0; i < rows; i++ {
+            for int j = 0; j < cols; j++ {
+                push(result, values[i * cols + j] * other.at(i, j))
+            }
+        }
+
+        Matrix output(result, rows, cols)
+
+        return output
+    }
+
+    public double min() {
+        double v = values[0]
+
+        for int i = 1; i < size(values); i++ {
+            if values[i] < v {
+                v = values[i]
+            }
+        }
+
+        return v
+    }
+
+    public double max() {
+        double v = values[0]
+
+        for int i = 1; i < size(values); i++ {
+            if values[i] > v {
+                v = values[i]
+            }
+        }
+
+        return v
+    }
+
+    public Matrix scale(double factor) {
+        double result[] = {}
+
+        for int i = 0; i < size(values); i++ {
+            push(result, values[i] * factor)
+        }
+
+        Matrix output(result, rows, cols)
+
+        return output
+    }
+
+    public Matrix broadcastAdd(Matrix other) {
+        if (rows != other.Rows && rows != 1 && other.Rows != 1) || (cols != other.Cols && cols != 1 && other.Cols != 1) {
+            throw "Matrix: incompatible broadcast shapes"
+        }
+
+        int r = rows
+        int c = cols
+
+        if other.Rows > r {
+            r = other.Rows
+        }
+
+        if other.Cols > c {
+            c = other.Cols
+        }
+
+        double result[] = {}
+
+        for int i = 0; i < r; i++ {
+            for int j = 0; j < c; j++ {
+                push(result, values[(i % rows) * cols + j % cols] + other.at(i % other.Rows, j % other.Cols))
+            }
+        }
+
+        Matrix output(result, r, c)
+
+        return output
+    }
+
+    public Matrix broadcastMultiply(Matrix other) {
+        if (rows != other.Rows && rows != 1 && other.Rows != 1) || (cols != other.Cols && cols != 1 && other.Cols != 1) {
+            throw "Matrix: incompatible broadcast shapes"
+        }
+
+        int r = rows
+        int c = cols
+
+        if other.Rows > r {
+            r = other.Rows
+        }
+
+        if other.Cols > c {
+            c = other.Cols
+        }
+
+        double result[] = {}
+
+        for int i = 0; i < r; i++ {
+            for int j = 0; j < c; j++ {
+                push(result, values[(i % rows) * cols + j % cols] * other.at(i % other.Rows, j % other.Cols))
+            }
+        }
+
+        Matrix output(result, r, c)
+
+        return output
+    }
+}

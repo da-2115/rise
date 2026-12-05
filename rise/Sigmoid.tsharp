@@ -1,0 +1,30 @@
+class Sigmoid {
+    private double lastOutput[]
+
+    public () {
+        lastOutput = {}
+    }
+
+    public double[] forward(double input[]) {
+        double output[] = {}
+
+        for int i = 0; i < size(input); i++ {
+            push(output, 1.0 / (1.0 + exp(-input[i])))
+        }
+
+        lastOutput = output
+
+        return output
+    }
+
+    public double[] backward(double outputGrad[]) {
+        double inputGrad[] = {}
+
+        for int i = 0; i < size(outputGrad); i++ {
+            double y = lastOutput[i]
+            push(inputGrad, outputGrad[i] * y * (1.0 - y))
+        }
+
+        return inputGrad
+    }
+}

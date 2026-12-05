@@ -1,0 +1,25 @@
+class SGD {
+    private double rate
+
+    public (double learningRate) {
+        if learningRate <= 0.0 {
+            throw "SGD: invalid learning rate"
+        }
+
+        rate = learningRate
+    }
+
+    public double[] step(double parameters[], double gradients[]) {
+        if size(parameters) != size(gradients) {
+            throw "SGD: shape mismatch"
+        }
+
+        double result[] = {}
+
+        for int i = 0; i < size(parameters); i++ {
+            push(result, parameters[i] - rate * gradients[i])
+        }
+
+        return result
+    }
+}

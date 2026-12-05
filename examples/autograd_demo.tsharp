@@ -1,0 +1,27 @@
+import rise.Tape
+
+void main() {
+    Tape t()
+    
+    int x = t.variable(3.0)
+    int w = t.variable(2.0)
+    int z = t.multiply(x, w)
+    int loss = t.multiply(z, z)
+    
+    t.backward(loss)
+    
+    println(t.value(loss))
+    println(t.grad(x))
+    println(t.grad(w))
+    println(t.grad(z))
+
+    if t.grad(x) != 24.0 || t.grad(w) != 36.0 || t.grad(z) != 12.0 {
+        throw "Autograd regression"
+    }
+
+    t.backward(loss)
+
+    if t.grad(x) != 24.0 {
+        throw "Backward reset regression"
+    }
+}

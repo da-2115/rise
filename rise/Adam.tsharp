@@ -1,0 +1,48 @@
+class Adam {
+    private double rate
+    private double m[]
+    private double v[]
+    private double b1power
+    private double b2power
+
+    public (int count, double learningRate) {
+        if count <= 0 || learningRate <= 0.0 {
+            throw "Adam: invalid configuration"
+        }
+
+        rate = learningRate
+        m = {}
+        v = {}
+        b1power = 1.0
+        b2power = 1.0
+
+        for int i = 0; i < count; i++ {
+            push(m, 0.0)
+            push(v, 0.0)
+        }
+    }
+
+    public double[] step(double parameters[], double gradients[]) {
+        if size(parameters) != size(m) || size(gradients) != size(m) {
+            throw "Adam: shape mismatch"
+        }
+
+        b1power *= 0.9
+        b2power *= 0.999
+        double result[] = {}
+
+        for int i = 0; i < size(m); i++ {
+            double g = gradients[i]
+            
+            m[i] = 0.9 * m[i] + 0.1 * g
+            v[i] = 0.999 * v[i] + 0.001 * g * g
+            
+            double mh = m[i] / (1.0 - b1power)
+            double vh = v[i] / (1.0 - b2power)
+
+            push(result, parameters[i] - rate * mh / (sqrt(vh) + 0.00000001))
+        }
+
+        return result
+    }
+}

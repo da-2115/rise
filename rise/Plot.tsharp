@@ -1,0 +1,126 @@
+class Plot {
+    private string caption
+    private string xLabel
+    private string yLabel
+    private string zLabel
+    private string legendLabel
+    private string gridFlag
+    private string colorMap
+    private bool scatterMode
+    private bool liveClosed
+    private double buffer[]
+
+    public () {
+        caption = "Rise Plot"
+        buffer = {}
+        xLabel = "X"
+        yLabel = "Y"
+        zLabel = "Z"
+        legendLabel = "Data"
+        gridFlag = "1"
+        colorMap = "0"
+        scatterMode = false
+        liveClosed = false
+    }
+
+    public void xlabel(string value) {
+        xLabel = value
+    }
+
+    public void ylabel(string value) {
+        yLabel = value
+    }
+
+    public void zlabel(string value) {
+        zLabel = value
+    }
+
+    public void legend(string value) {
+        legendLabel = value
+    }
+
+    public void grid(bool enabled) {
+        if enabled {
+        gridFlag = "1"
+    } else {
+        gridFlag = "0"
+    }
+    }
+
+    public void colormap(string value) {
+        if value == "coolwarm" {
+        colorMap = "1"
+    }
+        else if value == "gray" {
+        colorMap = "2"
+    }
+        else {
+        colorMap = "0"
+    }
+    }
+
+    public void title(string text) {
+            caption = text
+        }
+
+    public void line(double x[], double y[]) {
+        scatterMode = false
+
+        if size(x) != size(y) || size(x) < 2 {
+            throw "Plot: invalid dimensions"
+        }
+
+        buffer = {}
+
+        for int i = 0; i < size(x); i++ {
+            push(buffer, x[i])
+        }
+
+        for int i = 0; i < size(y); i++ {
+            push(buffer, y[i])
+        }
+    }
+
+    public void scatter(double x[], double y[]) {
+        this.line(x, y)
+        scatterMode = true
+    }
+
+    public void update(double x[], double y[]) {
+        if liveClosed {
+        return
+    }
+
+        this.line(x, y)
+        int status = native_call("./rise_native.native", "tsharp_ext_v1_live_update", caption + "\n" + xLabel + "\n" + yLabel + "\n" + zLabel + "\n" + legendLabel + "\n" + gridFlag + "\n" + colorMap, buffer)
+
+        if status == 6 {
+        liveClosed = true
+    }
+        else if status != 0 {
+        throw "Rise: live update failed"
+    }
+    }
+
+    public void finish() {
+        if native_call("./rise_native.native", "tsharp_ext_v1_live_finish", caption + "\n" + xLabel + "\n" + yLabel + "\n" + zLabel + "\n" + legendLabel + "\n" + gridFlag + "\n" + colorMap, buffer) != 0 {
+        throw "Rise: live finish failed"
+    }
+
+        liveClosed = true
+    }
+
+    public void show() {
+        if scatterMode {
+            if native_call("./rise_native.native", "tsharp_ext_v1_scatter", caption + "\n" + xLabel + "\n" + yLabel + "\n" + zLabel + "\n" + legendLabel + "\n" + gridFlag + "\n" + colorMap, buffer) != 0 {
+        throw "Rise: scatter failed"
+    }
+
+            return
+        }
+
+        if native_call("./rise_native.native", "tsharp_ext_v1_line", caption + "\n" + xLabel + "\n" + yLabel + "\n" + zLabel + "\n" + legendLabel + "\n" + gridFlag + "\n" + colorMap, buffer) != 0 {
+            throw "Rise: plot failed"
+        }
+    }
+}

@@ -1,0 +1,101 @@
+class Dense {
+    private int inputSize
+    private int outputSize
+
+    private double weights[]
+    private double biases[]
+
+    private double lastInput[]
+    private double weightGrads[]
+    private double biasGrads[]
+
+    public (int inputs, int outputs) {
+        inputSize = inputs
+        outputSize = outputs
+
+        weights = {}
+        biases = {}
+        weightGrads = {}
+        biasGrads = {}
+        lastInput = {}
+
+        for int i = 0; i < inputs * outputs; i++ {
+            // Temporary deterministic, non-identical initialisation
+            double w = 0.1 * ((i * 7 + 3) % 11 - 5)
+            push(weights, w)
+            push(weightGrads, 0.0)
+        }
+
+        for int i = 0; i < outputs; i++ {
+            push(biases, 0.0)
+            push(biasGrads, 0.0)
+        }
+    }
+
+    public double[] forward(double input[]) {
+        if size(input) != inputSize {
+            throw "Dense: Incorrect input size."
+        }
+
+        lastInput = input
+
+        double output[] = {}
+
+        for int j = 0; j < outputSize; j++ {
+            double sum = biases[j]
+
+            for int i = 0; i < inputSize; i++ {
+                sum += weights[j * inputSize + i] * input[i]
+            }
+
+            push(output, sum)
+        }
+
+        return output
+    }
+
+    public double[] backward(double outputGrad[]) {
+        if size(outputGrad) != outputSize {
+            throw "Dense: Incorrect gradient size."
+        }
+
+        double inputGrad[] = {}
+
+        for int i = 0; i < inputSize; i++ {
+            push(inputGrad, 0.0)
+        }
+
+        for int j = 0; j < outputSize; j++ {
+            biasGrads[j] += outputGrad[j]
+
+            for int i = 0; i < inputSize; i++ {
+                int index = j * inputSize + i
+
+                weightGrads[index] += outputGrad[j] * lastInput[i]
+                inputGrad[i] += weights[index] * outputGrad[j]
+            }
+        }
+
+        return inputGrad
+    }
+
+    public void zero_grad() {
+        for int i = 0; i < size(weightGrads); i++ {
+            weightGrads[i] = 0.0
+        }
+
+        for int i = 0; i < size(biasGrads); i++ {
+            biasGrads[i] = 0.0
+        }
+    }
+
+    public void step(double learningRate) {
+        for int i = 0; i < size(weights); i++ {
+            weights[i] -= learningRate * weightGrads[i]
+        }
+
+        for int i = 0; i < size(biases); i++ {
+            biases[i] -= learningRate * biasGrads[i]
+        }
+    }
+}

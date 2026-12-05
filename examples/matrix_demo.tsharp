@@ -1,0 +1,20 @@
+import rise.Matrix
+
+void main() {
+    double a[] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0}
+    double b[] = {7.0, 8.0, 9.0, 10.0, 11.0, 12.0}
+
+    Matrix x(a, 2, 3)
+    Matrix y(b, 3, 2)
+    Matrix z = x.matmul(y)
+
+    println(z.at(0, 0))
+    println(z.at(0, 1))
+    println(z.at(1, 0))
+    println(z.at(1, 1))
+
+    Matrix t = x.transpose()
+
+    println(t.at(2, 1))
+    println(x.mean())
+}

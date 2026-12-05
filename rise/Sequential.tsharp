@@ -1,0 +1,242 @@
+import rise.Tape
+import rise.Adam
+import rise.SGD
+
+// Dense sequential network; row-major batches, scalar tape differentiation.
+class Sequential {
+    private int kinds[]
+    private int widths[]
+    private int offsets[]
+    private double parameters[]
+    private double history[]
+    private int inputWidth
+    private int width
+    private string optimizer
+    private string lossKind
+    private double rate
+
+    public () {
+        kinds = {}
+        widths = {}
+        offsets = {}
+        parameters = {}
+        history = {}
+        inputWidth = 0
+        width = 0
+        optimizer = "adam"
+        lossKind = "mse"
+        rate = 0.01
+    }
+
+    public void addDense(int inputs, int outputs) {
+        if inputs <= 0 || outputs <= 0 || (width != 0 && width != inputs) {
+            throw "Sequential: invalid layer shape"
+        }
+
+        if width == 0 {
+            inputWidth = inputs
+        }
+
+        push(kinds, 0)
+        push(widths, outputs)
+        push(offsets, size(parameters))
+
+        for int j = 0; j < outputs; j++ {
+            for int i = 0; i < inputs; i++ {
+                int k = size(parameters)
+                push(parameters, ((k * 7 + 3) % 19 - 9) * 0.1 / sqrt(inputs * 1.0))
+            }
+
+            push(parameters, 0.0)
+        }
+
+        width = outputs
+    }
+
+    public void addSigmoid() {
+        this.activation(1)
+    }
+
+    public void addTanh() {
+        this.activation(2)
+    }
+
+    public void addRelu() {
+        this.activation(3)
+    }
+
+    public void activation(int kind) {
+        if width == 0 || kind < 1 || kind > 3 {
+            throw "Sequential: invalid activation"
+        }
+
+        push(kinds, kind)
+        push(widths, width)
+        push(offsets, 0)
+    }
+
+    public void compile(string method, string loss, double learningRate) {
+        if (method != "adam" && method != "sgd") || (loss != "mse" && loss != "bce") || learningRate <= 0.0 {
+            throw "Sequential: invalid configuration"
+        }
+
+        optimizer = method
+        lossKind = loss
+        rate = learningRate
+    }
+
+    public int[] forwardNodes(Tape t, int nodes[], int ids[]) {
+        int current[] = nodes
+
+        for int layer = 0; layer < size(kinds); layer++ {
+            int next[] = {}
+
+            if kinds[layer] == 0 {
+                int n = size(current)
+
+                for int j = 0; j < widths[layer]; j++ {
+                    int start = offsets[layer] + j * (n + 1)
+                    int total = ids[start + n]
+
+                    for int i = 0; i < n; i++ {
+                        int product = t.multiply(ids[start + i], current[i])
+                        total = t.add(total, product)
+                    }
+
+                    push(next, total)
+                }
+
+            } else {
+                for int i = 0; i < size(current); i++ {
+                    int a = current[i]
+
+                    if kinds[layer] == 1 {
+                        push(next, t.sigmoid(a))
+                    } else if kinds[layer] == 2 {
+                        int two = t.variable(2.0)
+                        int one = t.variable(1.0)
+                        int s = t.sigmoid(t.multiply(two, a))
+                        push(next, t.subtract(t.multiply(two, s), one))
+                    } else {
+                        push(next, t.relu(a))
+                    }
+                }
+            }
+
+            current = next
+        }
+
+        return current
+    }
+
+    public void fit(double inputs[], double targets[], int epochs) {
+        if inputWidth == 0 || epochs <= 0 || size(inputs) == 0 {
+            throw "Sequential: invalid training data"
+        }
+
+        if size(inputs) % inputWidth != 0 || size(targets) != (size(inputs) / inputWidth) * width {
+            throw "Sequential: batch shape mismatch"
+        }
+
+        if lossKind == "bce" && kinds[size(kinds) - 1] != 1 {
+            throw "Sequential: BCE requires sigmoid output"
+        }
+
+        Adam adam(size(parameters), rate)
+        SGD sgd(rate)
+        Tape t()
+        history = {}
+
+        for int epoch = 0; epoch < epochs; epoch++ {
+            t.reset()
+            int ids[] = {}
+
+            for int i = 0; i < size(parameters); i++ {
+                push(ids, t.variable(parameters[i]))
+            }
+
+            int total = t.variable(0.0)
+            int one = t.variable(1.0)
+            int eps = t.variable(0.00000001)
+
+            for int sample = 0; sample < size(inputs) / inputWidth; sample++ {
+                int nodes[] = {}
+
+                for int i = 0; i < inputWidth; i++ {
+                    push(nodes, t.variable(inputs[sample * inputWidth + i]))
+                }
+
+                int out[] = this.forwardNodes(t, nodes, ids)
+
+                for int j = 0; j < width; j++ {
+                    double target = targets[sample * width + j]
+                    int y = t.variable(target)
+                    int p = out[j]
+
+                    if lossKind == "mse" {
+                        int e = t.subtract(p, y)
+                        total = t.add(total, t.multiply(e, e))
+                    } else {
+                        if target < 0.0 || target > 1.0 {
+                            throw "Sequential: invalid BCE target"
+                        }
+
+                        int a = t.multiply(y, t.logarithm(t.add(p, eps)))
+                        int b = t.multiply(t.subtract(one, y), t.logarithm(t.add(t.subtract(one, p), eps)))
+                        total = t.subtract(total, t.add(a, b))
+                    }
+                }
+            }
+
+            int loss = t.divide(total, t.variable(size(targets) * 1.0))
+            t.backward(loss)
+            push(history, t.value(loss))
+            double gradients[] = {}
+
+            for int i = 0; i < size(ids); i++ {
+                push(gradients, t.grad(ids[i]))
+            }
+
+            if optimizer == "adam" {
+                parameters = adam.step(parameters, gradients)
+            } else {
+                parameters = sgd.step(parameters, gradients)
+            }
+        }
+    }
+
+    public double[] predict(double inputs[]) {
+        if inputWidth == 0 || size(inputs) % inputWidth != 0 {
+            throw "Sequential: invalid prediction shape"
+        }
+
+        Tape t()
+        double result[] = {}
+
+        for int sample = 0; sample < size(inputs) / inputWidth; sample++ {
+            t.reset()
+            int ids[] = {}
+            int nodes[] = {}
+
+            for int i = 0; i < size(parameters); i++ {
+                push(ids, t.variable(parameters[i]))
+            }
+
+            for int i = 0; i < inputWidth; i++ {
+                push(nodes, t.variable(inputs[sample * inputWidth + i]))
+            }
+
+            int out[] = this.forwardNodes(t, nodes, ids)
+
+            for int j = 0; j < size(out); j++ {
+                push(result, t.value(out[j]))
+            }
+        }
+
+        return result
+    }
+
+    public double[] losses() {
+        return history
+    }
+}

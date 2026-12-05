@@ -1,0 +1,61 @@
+import rise.Sequential
+import rise.Plot
+import rise.Heatmap
+
+void main() {
+    Sequential model()
+
+    model.addDense(2, 4)
+    model.addTanh()
+    model.addDense(4, 1)
+    model.addSigmoid()
+    model.compile("adam", "mse", 0.03)
+
+    double x[] = {0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0}
+    double y[] = {0.0, 1.0, 1.0, 0.0}
+
+    model.fit(x, y, 1000)
+
+    double losses[] = model.losses()
+    double epochs[] = {}
+
+    for int i = 0; i < size(losses); i++ {
+        push(epochs, i * 1.0)
+    }
+
+    Plot p()
+
+    p.title("XOR automatic differentiation")
+    p.xlabel("Epoch")
+    p.ylabel("MSE")
+
+    p.line(epochs, losses)
+    p.show()
+
+    double gx[] = {}
+    double gy[] = {}
+    double points[] = {}
+
+    for int i = 0; i <= 30; i++ {
+        push(gx, i / 30.0)
+        push(gy, i / 30.0)
+    }
+
+    for int j = 0; j < size(gy); j++ {
+        for int i = 0; i < size(gx); i++ {
+            push(points, gx[i])
+            push(points, gy[j])
+        }
+    }
+
+    double z[] = model.predict(points)
+
+    Heatmap h()
+
+    h.title("XOR prediction probability")
+    h.xlabel("Input 1")
+    h.ylabel("Input 2")
+    
+    h.plot(gx, gy, z)
+    h.show()
+}

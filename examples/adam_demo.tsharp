@@ -1,0 +1,25 @@
+import rise.Tape
+import rise.Adam
+
+void main() {
+    Tape t()
+    Adam opt(1, 0.1)
+    double p[] = {0.0}
+
+    for int i = 0; i < 300; i++ {
+        t.reset()
+        int x = t.variable(p[0])
+        int target = t.variable(3.0)
+        int error = t.subtract(x, target)
+        int loss = t.multiply(error, error)
+        t.backward(loss)
+        double g[] = {t.grad(x)}
+        p = opt.step(p, g)
+    }
+
+    println(p[0])
+
+    if p[0] < 2.999 || p[0] > 3.001 {
+        throw "Adam convergence regression"
+    }
+}

@@ -1,0 +1,22 @@
+import rise.Plot
+
+void main() {
+    double x[] = {}
+    double y[] = {}
+
+    for int i = -100; i <= 100; i++ {
+        double t = i / 10.0
+        push(x, t)
+        push(y, t * t)
+    }
+
+    Plot p()
+
+    p.title("Rise: scatter plot")
+    p.xlabel("X")
+    p.ylabel("X squared")
+    p.legend("Quadratic")
+
+    p.scatter(x, y)
+    p.show()
+}

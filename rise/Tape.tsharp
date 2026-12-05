@@ -1,0 +1,151 @@
+// Scalar reverse-mode automatic differentiation. Node IDs are local to a tape.
+class Tape {
+    private double values[]
+    private double grads[]
+    private int left[]
+    private int right[]
+    private double dl[]
+    private double dr[]
+
+    public () {
+        this.reset()
+    }
+
+    public void reset() {
+        values = {}
+        grads = {}
+        left = {}
+        right = {}
+        dl = {}
+        dr = {}
+    }
+
+    public int node(double v, int a, int b, double da, double db) {
+        int n = size(values)
+
+        if a < -1 || b < -1 || a >= n || b >= n {
+            throw "Tape: invalid parent"
+        }
+
+        push(values, v)
+        push(grads, 0.0)
+        push(left, a)
+        push(right, b)
+        push(dl, da)
+        push(dr, db)
+
+        return n
+    }
+
+    public int variable(double v) {
+        return this.node(v, -1, -1, 0.0, 0.0)
+    }
+
+    public double value(int a) {
+        if a < 0 || a >= size(values) {
+            throw "Tape: invalid node"
+        }
+
+        return values[a]
+    }
+
+    public double grad(int a) {
+        if a < 0 || a >= size(values) {
+            throw "Tape: invalid node"
+        }
+
+        return grads[a]
+    }
+
+    public int add(int a, int b) {
+        return this.node(this.value(a) + this.value(b), a, b, 1.0, 1.0)
+    }
+
+    public int subtract(int a, int b) {
+        return this.node(this.value(a) - this.value(b), a, b, 1.0, -1.0)
+    }
+
+    public int multiply(int a, int b) {
+        double x = this.value(a)
+        double y = this.value(b)
+
+        return this.node(x * y, a, b, y, x)
+    }
+
+    public int divide(int a, int b) {
+        double x = this.value(a)
+        double y = this.value(b)
+
+        if y == 0.0 {
+            throw "Tape: division by zero"
+        }
+
+        return this.node(x / y, a, b, 1.0 / y, -x / (y * y))
+    }
+
+    public int exponential(int a) {
+        double v = exp(this.value(a))
+
+        return this.node(v, a, -1, v, 0.0)
+    }
+
+    public int logarithm(int a) {
+        double x = this.value(a)
+
+        if x <= 0.0 {
+            throw "Tape: logarithm domain"
+        }
+
+        return this.node(log(x), a, -1, 1.0 / x, 0.0)
+    }
+
+    public int sigmoid(int a) {
+        double x = this.value(a)
+        double y = 0.0
+
+        if x >= 0.0 {
+            y = 1.0 / (1.0 + exp(-x))
+        } else {
+            double e = exp(x)
+            y = e / (1.0 + e)
+        }
+
+        return this.node(y, a, -1, y * (1.0 - y), 0.0)
+    }
+
+    public int relu(int a) {
+        double x = this.value(a)
+
+        if x > 0.0 {
+            return this.node(x, a, -1, 1.0, 0.0)
+        }
+
+        return this.node(0.0, a, -1, 0.0, 0.0)
+    }
+
+    public void backward(int output) {
+        if output < 0 || output >= size(values) {
+            throw "Tape: invalid output"
+        }
+
+        for int i = 0; i < size(grads); i++ {
+            grads[i] = 0.0
+        }
+
+        grads[output] = 1.0
+
+        for int i = output; i >= 0; i-- {
+            double g = grads[i]
+
+            if g != 0.0 {
+                if left[i] >= 0 {
+                    grads[left[i]] += g * dl[i]
+                }
+
+                if right[i] >= 0 {
+                    grads[right[i]] += g * dr[i]
+                }
+            }
+        }
+    }
+}

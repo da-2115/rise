@@ -1,0 +1,79 @@
+import rise.Plot
+import rise.Dense
+import rise.Sigmoid
+
+void main() {
+    Dense hidden(2, 4)
+    Sigmoid hiddenActivation()
+
+    Dense outputLayer(4, 1)
+    Sigmoid outputActivation()
+
+    double inputs[] = { 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0 }
+
+    double targets[] = { 0.0, 1.0, 1.0, 0.0 }
+
+    double learningRate = 0.5
+
+    double epochs[] = {}
+    double losses[] = {}
+
+    for int epoch = 0; epoch < 20000; epoch++ {
+        double totalLoss = 0.0
+
+        for int sample = 0; sample < 4; sample++ {
+            double x[] = { inputs[sample * 2], inputs[sample * 2 + 1] }
+
+            double target = targets[sample]
+
+            // Forward propagation
+            double h[] = hidden.forward(x)
+            h = hiddenActivation.forward(h)
+
+            double y[] = outputLayer.forward(h)
+            y = outputActivation.forward(y)
+
+            double error = y[0] - target
+            totalLoss += 0.5 * error * error
+
+            // Backpropagation
+            double grad[] = { error }
+
+            grad = outputActivation.backward(grad)
+            grad = outputLayer.backward(grad)
+            grad = hiddenActivation.backward(grad)
+            grad = hidden.backward(grad)
+
+            // Gradient descent
+            hidden.step(learningRate)
+            outputLayer.step(learningRate)
+
+            hidden.zero_grad()
+            outputLayer.zero_grad()
+        }
+
+        if epoch % 100 == 0 {
+            push(epochs, epoch * 1.0)
+            push(losses, totalLoss)
+        }
+
+        if epoch % 2000 == 0 {
+            println(totalLoss)
+        }
+    }
+
+    // Predictions
+    for int sample = 0; sample < 4; sample++ {
+        double x[] = { inputs[sample * 2], inputs[sample * 2 + 1] }
+
+        double h[] = hiddenActivation.forward(hidden.forward(x))
+        double y[] = outputActivation.forward(outputLayer.forward(h))
+
+        println(y[0])
+    }
+
+    Plot p()
+    p.title("XOR training loss")
+    p.line(epochs, losses)
+    p.show()
+}

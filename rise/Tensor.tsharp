@@ -1,0 +1,16 @@
+class Tensor<T> {
+    private T data[]
+    private int dimensions[]
+
+    public (T data[], int dimensions[]) {
+        this.data = data
+        this.dimensions = dimensions
+    }
+
+    public int Rank -> size(dimensions)
+    public int Count -> size(data)
+
+    public T get_at(int index) {
+        return data[index]
+    }
+}
